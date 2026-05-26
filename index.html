@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>健康计算器 - BMI·代谢·营养·食谱</title>
+<style>
+/* ========== CSS Reset & Variables ========== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --orange:#FF6B35;--orange-light:#FF8C5A;--orange-dark:#E55A2B;
+  --bg:#F5F5F7;--white:#FFFFFF;--gray-50:#FAFAFA;--gray-100:#F5F5F5;
+  --gray-200:#EEEEEE;--gray-300:#E0E0E0;--gray-400:#BDBDBD;
+  --gray-500:#9E9E9E;--gray-600:#757575;--gray-700:#616161;
+  --gray-800:#424242;--gray-900:#212121;
+  --green:#4CAF50;--blue:#2196F3;--red:#F44336;--yellow:#FF9800;--purple:#9C27B0;
+  --radius:12px;--radius-sm:8px;--radius-lg:16px;
+  --shadow:0 2px 12px rgba(0,0,0,0.08);--shadow-lg:0 8px 32px rgba(0,0,0,0.12);
+  --transition:all 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+html{font-size:16px;scroll-behavior:smooth}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--gray-900);line-height:1.6;
+  min-height:100vh;padding-bottom:env(safe-area-inset-bottom,20px);
+}
+input,select,button{font-family:inherit;font-size:inherit}
+
+/* ========== Layout ========== */
+.app{max-width:1200px;margin:0 auto;padding:0 16px}
+header{
+  text-align:center;padding:24px 0 16px;
+  background:linear-gradient(135deg,var(--orange),var(--orange-light));
+  margin:0 -16px;padding-left:16px;padding-right:16px;
+  border-radius:0 0 24px 24px;color:#fff;
+}
+header h1{font-size:1.5rem;font-weight:700;letter-spacing:1px}
+header p{font-size:0.85rem;opacity:0.9;margin-top:4px}
+
+/* ========== Tab Navigation ========== */
+.tabs{
+  display:flex;gap:4px;padding:12px 0;overflow-x:auto;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none;
+}
+.tabs::-webkit-scrollbar{display:none}
+.tab-btn{
+  flex-shrink:0;padding:8px 16px;border:2px solid var(--gray-300);
+  border-radius:20px;background:var(--white);color:var(--gray-600);
+  font-size:0.85rem;font-weight:600;cursor:pointer;
+  transition:var(--transition);white-space:nowrap;
+}
+.tab-btn.active{
+  border-color:var(--orange);background:var(--orange);color:#fff;
+  box-shadow:0 4px 12px rgba(255,107,53,0.3);
+}
+.tab-btn:hover:not(.active){border-color:var(--orange-light);color:var(--orange)}
+
+/* ========== Sections ========== */
+.section{display:none;animation:fadeIn 0.4s ease}
+.section.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+/* ========== Cards ========== */
+.card{
+  background:var(--white);border-radius:var(--radius-lg);
+  padding:20px;margin:12px 0;box-shadow:var(--shadow);
+  border:1px solid var(--gray-200);
+}
+.card-title{
+  font-size:1.1rem;font-weight:700;color:var(--gray-800);
+  margin-bottom:16px;display:flex;align-items:center;gap:8px;
+}
+.card-title .icon{font-size:1.3rem}
+
+/* ========== Form Elements ========== */
+.form-group{margin-bottom:16px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{
+  display:block;font-size:0.82rem;font-weight:600;
+  color:var(--gray-600);margin-bottom:6px;
+}
+input[type="number"],input[type="text"],select{
+  width:100%;padding:12px 14px;border:2px solid var(--gray-300);
+  border-radius:var(--radius-sm);background:var(--gray-50);
+  font-size:1rem;color:var(--gray-900);transition:var(--transition);
+  -webkit-appearance:none;
+}
+input[type="number"]:focus,input[type="text"]:focus,select:focus{
+  outline:none;border-color:var(--orange);
+  box-shadow:0 0 0 3px rgba(255,107,53,0.15);background:#fff;
+}
+input[type="number"].error,input[type="text"].error,select.error{border-color:var(--red);box-shadow:0 0 0 3px rgba(244,67,54,0.15)}
+
+/* ========== Gender Toggle ========== */
+.gender-toggle{display:flex;gap:8px}
+.gender-btn{
+  flex:1;padding:12px;border:2px solid var(--gray-300);
+  border-radius:var(--radius-sm);background:var(--gray-50);
+  font-size:0.95rem;font-weight:600;cursor:pointer;
+  transition:var(--transition);text-align:center;color:var(--gray-600);
+}
+.gender-btn.active{border-color:var(--orange);background:rgba(255,107,53,0.08);color:var(--orange)}
+.gender-btn:hover:not(.active){border-color:var(--orange-light)}
+
+/* ========== Unit Toggle ========== */
+.unit-toggle{
+  display:flex;gap:4px;margin-bottom:8px;
+  background:var(--gray-200);border-radius:20px;padding:3px;width:fit-content;
+}
+.unit-btn{
+  padding:4px 12px;border:none;border-radius:18px;
+  background:transparent;font-size:0.75rem;font-weight:600;
+  cursor:pointer;color:var(--gray-600);transition:var(--transition);
+}
+.unit-btn.active{background:var(--white);color:var(--orange);box-shadow:0 1px 4px rgba(0,0,0,0.1)}
+
+/* ========== Buttons ========== */
+.btn-primary{
+  width:100%;padding:14px;border:none;border-radius:var(--radius);
+  background:linear-gradient(135deg,var(--orange),var(--orange-light));
+  color:#fff;font-size:1rem;font-weight:700;cursor:pointer;
+  transition:var(--transition);position:relative;overflow:hidden;
+}
+.btn-primary:active{transform:scale(0.97);box-shadow:0 2px 8px rgba(255,107,53,0.4)}
+.btn-primary:disabled{opacity:0.5;cursor:not-allowed}
+.btn-secondary{
+  padding:10px 20px;border:2px solid var(--gray-300);
+  border-radius:var(--radius-sm);background:var(--white);
+  color:var(--gray-600);font-weight:600;cursor:pointer;transition:var(--transition);
+}
+.btn-secondary:hover{border-color:var(--orange);color:var(--orange)}
+.btn-row{display:flex;gap:10px;margin-top:16px}
+
+/* ========== Goal Selection ========== */
+.goal-options{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.goal-btn{
+  padding:14px 8px;border:2px solid var(--gray-300);
+  border-radius:var(--radius);background:var(--gray-50);
+  cursor:pointer;transition:var(--transition);text-align:center;
+}
+.goal-btn .goal-icon{font-size:1.5rem;display:block;margin-bottom:4px}
+.goal-btn .goal-text{font-size:0.85rem;font-weight:600;color:var(--gray-600)}
+.goal-btn.active{border-color:var(--orange);background:rgba(255,107,53,0.06)}
+.goal-btn.active .goal-text{color:var(--orange)}
+.goal-btn:hover:not(.active){border-color:var(--orange-light)}
+
+/* ========== Result Cards ========== */
+.result-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+.result-card{
+  padding:16px;border-radius:var(--radius);text-align:center;
+  position:relative;overflow:hidden;
+}
+.result-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+}
+.result-card.bmi{background:rgba(255,107,53,0.06)}
+.result-card.bmi::before{background:var(--orange)}
+.result-card.bmr{background:rgba(33,150,243,0.06)}
+.result-card.bmr::before{background:var(--blue)}
+.result-card.cal{background:rgba(255,152,0,0.06)}
+.result-card.cal::before{background:var(--yellow)}
+.result-card.carb{background:rgba(76,175,80,0.06)}
+.result-card.carb::before{background:var(--green)}
+.result-card.protein{background:rgba(156,39,176,0.06)}
+.result-card.protein::before{background:var(--purple)}
+.result-card.fat{background:rgba(244,67,54,0.06)}
+.result-card.fat::before{background:var(--red)}
+.result-card.full{grid-column:1/-1}
+.result-value{font-size:1.8rem;font-weight:800;line-height:1.2}
+.result-unit{font-size:0.8rem;font-weight:500;opacity:0.7;margin-left:2px}
+.result-label{font-size:0.78rem;color:var(--gray-600);margin-top:4px;font-weight:600}
+.bmi-level{
+  display:inline-block;padding:3px 10px;border-radius:12px;
+  font-size:0.75rem;font-weight:700;margin-top:6px;
+}
+.bmi-level.under{background:rgba(33,150,243,0.12);color:var(--blue)}
+.bmi-level.normal{background:rgba(76,175,80,0.12);color:var(--green)}
+.bmi-level.over{background:rgba(255,152,0,0.12);color:var(--yellow)}
+.bmi-level.obese{background:rgba(244,67,54,0.12);color:var(--red)}
+
+/* ========== Summary ========== */
+.summary{
+  padding:16px;border-radius:var(--radius);
+  background:linear-gradient(135deg,rgba(255,107,53,0.06),rgba(255,140,90,0.06));
+  border-left:4px solid var(--orange);margin:12px 0;
+  font-size:0.9rem;line-height:1.7;color:var(--gray-700);
+}
+
+/* ========== Meal Cards ========== */
+.meal-card{
+  margin:10px 0;border-radius:var(--radius);overflow:hidden;
+  border:1px solid var(--gray-200);
+}
+.meal-header{
+  padding:12px 16px;font-weight:700;font-size:0.95rem;
+  display:flex;align-items:center;gap:8px;
+}
+.meal-header.breakfast{background:rgba(255,152,0,0.08);color:var(--yellow)}
+.meal-header.lunch{background:rgba(76,175,80,0.08);color:var(--green)}
+.meal-header.dinner{background:rgba(33,150,243,0.08);color:var(--blue)}
+.meal-items{padding:8px 16px;background:var(--white)}
+.meal-item{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:8px 0;border-bottom:1px solid var(--gray-100);font-size:0.88rem;
+}
+.meal-item:last-child{border-bottom:none}
+.food-name{font-weight:600;color:var(--gray-800)}
+.food-weight{font-size:0.78rem;color:var(--gray-500);margin-left:6px}
+.food-macro{font-size:0.78rem;color:var(--gray-500);text-align:right;white-space:nowrap}
+.meal-total{
+  padding:8px 16px;background:var(--gray-50);
+  font-size:0.8rem;font-weight:600;color:var(--gray-600);
+  border-top:1px dashed var(--gray-300);
+}
+
+/* ========== History ========== */
+.history-list{max-height:400px;overflow-y:auto}
+.history-item{
+  padding:12px;border-radius:var(--radius-sm);
+  background:var(--gray-50);margin-bottom:8px;
+  border:1px solid var(--gray-200);font-size:0.85rem;
+  display:flex;justify-content:space-between;align-items:center;
+  cursor:pointer;transition:var(--transition);
+}
+.history-item:hover{border-color:var(--orange-light);background:rgba(255,107,53,0.03)}
+.history-item .h-date{font-size:0.75rem;color:var(--gray-500)}
+.history-item .h-data{display:flex;gap:16px;margin-top:4px}
+.history-item .h-data span{font-weight:600;color:var(--gray-700)}
+.history-item .h-actions{display:flex;gap:6px;flex-shrink:0}
+.history-item .h-load,.history-item .h-del{
+  padding:4px 12px;border:1px solid var(--orange);
+  border-radius:16px;background:transparent;color:var(--orange);
+  font-size:0.75rem;font-weight:600;cursor:pointer;transition:var(--transition);
+}
+.history-item .h-load:hover{background:var(--orange);color:#fff}
+.history-item .h-del{border-color:var(--red);color:var(--red)}
+.history-item .h-del:hover{background:var(--red);color:#fff}
+.history-empty{text-align:center;padding:40px;color:var(--gray-500);font-size:0.9rem}
+
+/* ========== Toast ========== */
+.toast{
+  position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-100px);
+  background:var(--gray-800);color:#fff;padding:12px 24px;
+  border-radius:var(--radius);font-size:0.9rem;font-weight:600;
+  z-index:9999;transition:transform 0.4s cubic-bezier(0.4,0,0.2,1);
+  box-shadow:var(--shadow-lg);max-width:90%;text-align:center;
+}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.error{background:var(--red)}
+
+/* ========== Ripple ========== */
+.ripple{
+  position:absolute;border-radius:50%;background:rgba(255,255,255,0.4);
+  transform:scale(0);animation:rippleAnim 0.6s linear;pointer-events:none;
+}
+@keyframes rippleAnim{to{transform:scale(4);opacity:0}}
+
+/* ========== Print / Screenshot ========== */
+.screenshot-hint{
+  text-align:center;padding:12px;font-size:0.8rem;color:var(--gray-500);
+}
+
+/* ========== Responsive ========== */
+@media(min-width:768px){
+  .result-grid{grid-template-columns:repeat(3,1fr)}
+  .form-row{grid-template-columns:1fr 1fr 1fr}
+  .goal-options{grid-template-columns:1fr 1fr 1fr;gap:12px}
+  header h1{font-size:1.8rem}
+}
+@media(min-width:1024px){
+  .app{padding:0 32px}
+  .card{padding:28px}
+}
+
+/* ========== Scrollbar ========== */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-thumb{background:var(--gray-400);border-radius:4px}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <h1>健康计算器</h1>
+    <p>BMI · 基础代谢 · 营养摄入 · 智能食谱</p>
+  </header>
+
+  <!-- Tab Navigation -->
+  <nav class="tabs" id="tabs">
+    <button class="tab-btn active" data-tab="calc">基础计算</button>
+    <button class="tab-btn" data-tab="nutrition">营养目标</button>
+    <button class="tab-btn" data-tab="recipe">智能食谱</button>
+    <button class="tab-btn" data-tab="history">历史记录</button>
+  </nav>
+
+  <!-- ========== Section 1: Basic Calculation ========== -->
+  <section class="section active" id="sec-calc">
+    <div class="card">
+      <div class="card-title"><span class="icon"> </span>个人信息</div>
+
+      <div class="form-group">
+        <label>称呼</label>
+        <input type="text" id="nickname" placeholder="请输入您的称呼（如：小明）" maxlength="20">
+      </div>
+
+      <div class="form-group">
+        <div class="unit-toggle" id="weightUnit">
+          <button class="unit-btn active" data-unit="kg">公斤(kg)</button>
+          <button class="unit-btn" data-unit="jin">斤</button>
+        </div>
+        <input type="number" id="weight" placeholder="请输入体重" min="1" step="0.1">
+      </div>
+
+      <div class="form-group">
+        <div class="unit-toggle" id="heightUnit">
+          <button class="unit-btn active" data-unit="cm">厘米(cm)</button>
+          <button class="unit-btn" data-unit="ft">英尺(ft)</button>
+        </div>
+        <div id="heightCmWrap">
+          <input type="number" id="heightCm" placeholder="请输入身高" min="50" step="0.1">
+        </div>
+        <div id="heightFtWrap" style="display:none">
+          <div class="form-row">
+            <input type="number" id="heightFt" placeholder="英尺" min="1" step="1">
+            <input type="number" id="heightIn" placeholder="英寸" min="0" max="11" step="1">
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>年龄</label>
+          <input type="number" id="age" placeholder="岁" min="1" max="150" step="1">
+        </div>
+        <div class="form-group">
+          <label>性别</label>
+          <div class="gender-toggle">
+            <button class="gender-btn active" data-gender="male"> 男</button>
+            <button class="gender-btn" data-gender="female"> 女</button>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-primary" id="btnCalc" onclick="calculate()">
+        计算 BMI & 基础代谢
+      </button>
+    </div>
+
+    <div id="resultBasic" style="display:none">
+      <div class="result-grid">
+        <div class="result-card bmi">
+          <div class="result-value" id="rBMI">--</div>
+          <div class="result-label">BMI 指数</div>
+          <div class="bmi-level" id="rLevel">--</div>
+        </div>
+        <div class="result-card bmr">
+          <div class="result-value" id="rBMR">--</div>
+          <div class="result-unit">kcal/天</div>
+          <div class="result-label">基础代谢率</div>
+        </div>
+      </div>
+      <div class="summary" id="rSummary"></div>
+      <div class="screenshot-hint"> 提示：长按结果区域可截图保存</div>
+    </div>
+  </section>
+
+  <!-- ========== Section 2: Nutrition Goals ========== -->
+  <section class="section" id="sec-nutrition">
+    <div class="card">
+      <div class="card-title"><span class="icon"> </span>运动目标</div>
+      <p style="font-size:0.85rem;color:var(--gray-500);margin-bottom:12px">
+        请先在"基础计算"中填写个人信息并计算，再选择目标
+      </p>
+      <div class="goal-options">
+        <button class="goal-btn" data-goal="lose" onclick="selectGoal('lose')">
+          <span class="goal-icon"> </span>
+          <span class="goal-text">减脂</span>
+        </button>
+        <button class="goal-btn" data-goal="maintain" onclick="selectGoal('maintain')">
+          <span class="goal-icon"> ⚖️</span>
+          <span class="goal-text">维持</span>
+        </button>
+        <button class="goal-btn" data-goal="gain" onclick="selectGoal('gain')">
+          <span class="goal-icon"> </span>
+          <span class="goal-text">增肌</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="resultNutrition" style="display:none">
+      <div class="result-grid">
+        <div class="result-card cal full">
+          <div class="result-value" id="rCal">--</div>
+          <div class="result-unit">kcal/天</div>
+          <div class="result-label">每日总热量需求</div>
+        </div>
+        <div class="result-card carb">
+          <div class="result-value" id="rCarb">--</div>
+          <div class="result-unit">g/天</div>
+          <div class="result-label">碳水化合物</div>
+        </div>
+        <div class="result-card protein">
+          <div class="result-value" id="rProtein">--</div>
+          <div class="result-unit">g/天</div>
+          <div class="result-label">蛋白质</div>
+        </div>
+        <div class="result-card fat">
+          <div class="result-value" id="rFat">--</div>
+          <div class="result-unit">g/天</div>
+          <div class="result-label">脂肪</div>
+        </div>
+      </div>
+      <div class="summary" id="rNutriSummary"></div>
+    </div>
+  </section>
+
+  <!-- ========== Section 3: Smart Recipe ========== -->
+  <section class="section" id="sec-recipe">
+    <div class="card">
+      <div class="card-title"><span class="icon"> </span>每日食谱推荐</div>
+      <p style="font-size:0.85rem;color:var(--gray-500);margin-bottom:12px">
+        根据您的运动目标与营养需求，自动生成三餐食谱
+      </p>
+      <button class="btn-primary" onclick="generateRecipe()"> 生成今日食谱</button>
+    </div>
+    <div id="recipeContent"></div>
+  </section>
+
+  <!-- ========== Section 4: History ========== -->
+  <section class="section" id="sec-history">
+    <div class="card">
+      <div class="card-title"><span class="icon"> </span>历史记录</div>
+      <p style="font-size:0.85rem;color:var(--gray-500);margin-bottom:12px">
+        最近3次计算结果（点击可加载到当前表单）
+      </p>
+      <div class="history-list" id="historyList"></div>
+      <button class="btn-secondary" onclick="clearHistory()" style="margin-top:12px;width:100%">
+        清空历史记录
+      </button>
+    </div>
+  </section>
+
+  <!-- Reset -->
+  <div class="btn-row" style="padding:12px 0 24px">
+    <button class="btn-secondary" style="flex:1" onclick="resetAll()"> 一键重置</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ========== State ========== */
+const state = {
+  gender: 'male',
+  weightUnit: 'kg',
+  heightUnit: 'cm',
+  goal: null,
+  bmr: null,
+  bmi: null,
+  bmiLevel: '',
+  weight: null,
+  height: null,
+  age: null,
+  activeTab: 'calc'
+};
+
+/* ========== Tab Switching ========== */
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tab = btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById('sec-' + tab).classList.add('active');
+    state.activeTab = tab;
+    if (tab === 'history') renderHistory();
+  });
+});
+
+/* ========== Gender Toggle ========== */
+document.querySelectorAll('.gender-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.gender-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.gender = btn.dataset.gender;
+  });
+});
+
+/* ========== Unit Toggle ========== */
+document.getElementById('weightUnit').addEventListener('click', e => {
+  const btn = e.target.closest('.unit-btn');
+  if (!btn) return;
+  document.querySelectorAll('#weightUnit .unit-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const unit = btn.dataset.unit;
+  const input = document.getElementById('weight');
+  if (unit !== state.weightUnit && input.value) {
+    const val = parseFloat(input.value);
+    if (unit === 'jin') input.value = round(val * 2);
+    else input.value = round(val / 2);
+  }
+  state.weightUnit = unit;
+  input.placeholder = unit === 'kg' ? '请输入体重(kg)' : '请输入体重(斤)';
+});
+
+document.getElementById('heightUnit').addEventListener('click', e => {
+  const btn = e.target.closest('.unit-btn');
+  if (!btn) return;
+  document.querySelectorAll('#heightUnit .unit-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const unit = btn.dataset.unit;
+  if (unit === 'cm') {
+    document.getElementById('heightCmWrap').style.display = '';
+    document.getElementById('heightFtWrap').style.display = 'none';
+    if (state.heightUnit === 'ft') {
+      const ft = parseFloat(document.getElementById('heightFt').value) || 0;
+      const inch = parseFloat(document.getElementById('heightIn').value) || 0;
+      document.getElementById('heightCm').value = round((ft * 12 + inch) * 2.54);
+    }
+  } else {
+    document.getElementById('heightCmWrap').style.display = 'none';
+    document.getElementById('heightFtWrap').style.display = '';
+    if (state.heightUnit === 'cm') {
+      const cm = parseFloat(document.getElementById('heightCm').value) || 0;
+      const totalIn = cm / 2.54;
+      document.getElementById('heightFt').value = Math.floor(totalIn / 12);
+      document.getElementById('heightIn').value = round(totalIn % 12);
+    }
+  }
+  state.heightUnit = unit;
+});
+
+/* ========== Helpers ========== */
+function round(n) { return Math.round(n * 10) / 10; }
+function $(id) { return document.getElementById(id); }
+
+function toast(msg, isError) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isError ? ' error' : '');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function ripple(e) {
+  const btn = e.currentTarget;
+  const circle = document.createElement('span');
+  const rect = btn.getBoundingClientRect();
+  const size = Math.max(rect.width, rect.height);
+  circle.style.width = circle.style.height = size + 'px';
+  circle.style.left = (e.clientX - rect.left - size / 2) + 'px';
+  circle.style.top = (e.clientY - rect.top - size / 2) + 'px';
+  circle.classList.add('ripple');
+  btn.appendChild(circle);
+  setTimeout(() => circle.remove(), 600);
+}
+document.querySelectorAll('.btn-primary,.btn-secondary,.tab-btn,.goal-btn,.gender-btn').forEach(el => {
+  el.style.position = 'relative';
+  el.style.overflow = 'hidden';
+  el.addEventListener('click', ripple);
+});
+
+/* ========== Core Calculation ========== */
+function getWeightKg() {
+  const v = parseFloat($('weight').value);
+  if (!v || v <= 0) return null;
+  return state.weightUnit === 'jin' ? v / 2 : v;
+}
+
+function getHeightCm() {
+  if (state.heightUnit === 'cm') {
+    return parseFloat($('heightCm').value) || null;
+  } else {
+    const ft = parseFloat($('heightFt').value) || 0;
+    const inch = parseFloat($('heightIn').value) || 0;
+    const total = ft * 12 + inch;
+    return total > 0 ? round(total * 2.54) : null;
+  }
+}
+
+function calculate() {
+  const weight = getWeightKg();
+  const height = getHeightCm();
+  const age = parseInt($('age').value);
+
+  // Validation
+  const errors = [];
+  if (!weight) errors.push('体重');
+  if (!height) errors.push('身高');
+  if (!age || age <= 0) errors.push('年龄');
+
+  if (errors.length > 0) {
+    toast('请填写完整信息：' + errors.join('、'), true);
+    if (!weight) $('weight').classList.add('error');
+    else $('weight').classList.remove('error');
+    if (!height) {
+      if (state.heightUnit === 'cm') $('heightCm').classList.add('error');
+      else { $('heightFt').classList.add('error'); $('heightIn').classList.add('error'); }
+    } else {
+      $('heightCm').classList.remove('error');
+      $('heightFt').classList.remove('error');
+      $('heightIn').classList.remove('error');
+    }
+    if (!age || age <= 0) $('age').classList.add('error');
+    else $('age').classList.remove('error');
+    return;
+  }
+
+  // Clear errors
+  document.querySelectorAll('.error').forEach(el => el.classList.remove('error'));
+
+  const heightM = height / 100;
+  const bmi = weight / (heightM * heightM);
+  const bmr = state.gender === 'male'
+    ? 10 * weight + 6.25 * height - 5 * age + 5
+    : 10 * weight + 6.25 * height - 5 * age - 161;
+
+  // BMI Level
+  let level, levelClass;
+  if (bmi < 18.5) { level = '偏瘦'; levelClass = 'under'; }
+  else if (bmi < 24) { level = '正常'; levelClass = 'normal'; }
+  else if (bmi < 28) { level = '超重'; levelClass = 'over'; }
+  else { level = '肥胖'; levelClass = 'obese'; }
+
+  // Store state
+  state.bmr = round(bmr);
+  state.bmi = round(bmi);
+  state.bmiLevel = level;
+  state.weight = weight;
+  state.height = height;
+  state.age = age;
+
+  // Display
+  $('rBMI').textContent = state.bmi;
+  $('rLevel').textContent = level;
+  $('rLevel').className = 'bmi-level ' + levelClass;
+  $('rBMR').textContent = state.bmr;
+  $('resultBasic').style.display = '';
+
+  // Summary
+  const genderText = state.gender === 'male' ? '男性' : '女性';
+  let advice = '';
+  if (bmi < 18.5) advice = '建议适当增加营养摄入，配合力量训练增肌。';
+  else if (bmi < 24) advice = '继续保持！注意均衡饮食和适量运动。';
+  else if (bmi < 28) advice = '建议控制热量摄入，增加有氧运动。';
+  else advice = '建议尽快调整饮食结构，增加运动量，必要时咨询医生。';
+
+  const nickname = $('nickname').value.trim();
+  const nickText = nickname ? `${nickname}，` : '';
+  $('rSummary').innerHTML =
+    ` ${nickText}您是一位${age}岁${genderText}，身高${height}cm，体重${weight}kg。<br>` +
+    ` BMI为${state.bmi}（${level}），基础代谢${state.bmr}kcal/天。<br>` +
+    ` ${advice}`;
+
+  $('resultBasic').style.display = '';
+  toast('计算完成！');
+  saveHistory();
+}
+
+/* ========== Goal & Nutrition ========== */
+function selectGoal(goal) {
+  if (!state.bmr) {
+    toast('请先完成基础计算', true);
+    return;
+  }
+  document.querySelectorAll('.goal-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`.goal-btn[data-goal="${goal}"]`).classList.add('active');
+  state.goal = goal;
+  calcNutrition();
+}
+
+function calcNutrition() {
+  const { bmr, goal, weight } = state;
+  if (!bmr || !goal) return;
+
+  // Activity factor (lightly active)
+  const tdee = bmr * 1.55;
+  let calories, carbPct, proteinPct, fatPct, goalText;
+
+  switch (goal) {
+    case 'lose':
+      calories = tdee - 500;
+      carbPct = 0.40; proteinPct = 0.30; fatPct = 0.30;
+      goalText = '减脂模式：每日热量缺口约500kcal，以低碳高蛋白饮食促进脂肪消耗。';
+      break;
+    case 'maintain':
+      calories = tdee;
+      carbPct = 0.50; proteinPct = 0.20; fatPct = 0.30;
+      goalText = '维持模式：保持热量平衡，均衡摄入三大营养素。';
+      break;
+    case 'gain':
+      calories = tdee + 300;
+      carbPct = 0.50; proteinPct = 0.25; fatPct = 0.25;
+      goalText = '增肌模式：每日热量盈余约300kcal，高碳高蛋白支持肌肉合成。';
+      break;
+  }
+
+  const carbG = round((calories * carbPct) / 4);
+  const proteinG = round((calories * proteinPct) / 4);
+  const fatG = round((calories * fatPct) / 9);
+
+  $('rCal').textContent = round(calories);
+  $('rCarb').textContent = carbG;
+  $('rProtein').textContent = proteinG;
+  $('rFat').textContent = fatG;
+  $('resultNutrition').style.display = '';
+
+  const label = { lose: '减脂', maintain: '维持', gain: '增肌' }[goal];
+  $('rNutriSummary').innerHTML =
+    ` 目标：<b>${label}</b><br>` +
+    ` 每日总热量：约${round(calories)}kcal（基础代谢${bmr}kcal × 活动系数1.55 ± 调整）<br>` +
+    ` 碳水 ${carbG}g（${round(carbPct * 100)}%）· 蛋白质 ${proteinG}g（${round(proteinPct * 100)}%）· 脂肪 ${fatG}g（${round(fatPct * 100)}%）<br>` +
+    ` ${goalText}`;
+}
+
+/* ========== Recipe Database ========== */
+/* Recipe data: each goal has multiple meal sets, one is randomly picked each time */
+const recipeDB = {
+  lose: {
+    breakfasts: [
+      [
+        { name: '全麦吐司', weight: '60g', cal: 140, carb: 24, protein: 6, fat: 2 },
+        { name: '水煮鸡蛋', weight: '2个', cal: 144, carb: 1, protein: 12, fat: 10 },
+        { name: '脱脂牛奶', weight: '250ml', cal: 83, carb: 12, protein: 8, fat: 0 },
+        { name: '小番茄', weight: '100g', cal: 22, carb: 4, protein: 1, fat: 0 }
+      ],
+      [
+        { name: '燕麦粥', weight: '200ml', cal: 120, carb: 22, protein: 4, fat: 2 },
+        { name: '水煮鸡蛋白', weight: '3个', cal: 48, carb: 1, protein: 11, fat: 0 },
+        { name: '无糖豆浆', weight: '300ml', cal: 60, carb: 4, protein: 6, fat: 2 },
+        { name: '蓝莓', weight: '80g', cal: 46, carb: 10, protein: 1, fat: 0 }
+      ],
+      [
+        { name: '杂粮馒头', weight: '60g', cal: 135, carb: 27, protein: 5, fat: 1 },
+        { name: '茶叶蛋', weight: '1个', cal: 72, carb: 0, protein: 6, fat: 5 },
+        { name: '低脂酸奶', weight: '200g', cal: 96, carb: 14, protein: 7, fat: 2 },
+        { name: '黄瓜条', weight: '150g', cal: 24, carb: 4, protein: 1, fat: 0 }
+      ],
+      [
+        { name: '全麦三明治', weight: '1个', cal: 180, carb: 26, protein: 10, fat: 4 },
+        { name: '黑咖啡', weight: '200ml', cal: 5, carb: 0, protein: 0, fat: 0 },
+        { name: '猕猴桃', weight: '1个', cal: 42, carb: 10, protein: 1, fat: 0 },
+        { name: '核桃仁', weight: '15g', cal: 98, carb: 2, protein: 2, fat: 10 }
+      ]
+    ],
+    lunches: [
+      [
+        { name: '糙米饭', weight: '120g', cal: 140, carb: 30, protein: 3, fat: 1 },
+        { name: '清蒸鸡胸肉', weight: '150g', cal: 165, carb: 0, protein: 31, fat: 4 },
+        { name: '西兰花炒虾仁', weight: '150g', cal: 90, carb: 6, protein: 12, fat: 2 },
+        { name: '凉拌黄瓜', weight: '100g', cal: 16, carb: 3, protein: 1, fat: 0 }
+      ],
+      [
+        { name: '荞麦面', weight: '130g', cal: 155, carb: 30, protein: 6, fat: 1 },
+        { name: '番茄龙利鱼', weight: '150g', cal: 120, carb: 4, protein: 22, fat: 3 },
+        { name: '蒜蓉生菜', weight: '120g', cal: 25, carb: 3, protein: 2, fat: 1 },
+        { name: '冬瓜虾皮汤', weight: '200ml', cal: 30, carb: 3, protein: 3, fat: 1 }
+      ],
+      [
+        { name: '藜麦沙拉', weight: '180g', cal: 160, carb: 24, protein: 8, fat: 4 },
+        { name: '白灼虾', weight: '150g', cal: 130, carb: 0, protein: 28, fat: 2 },
+        { name: '清炒芦笋', weight: '120g', cal: 30, carb: 4, protein: 3, fat: 1 },
+        { name: '紫菜蛋花汤', weight: '200ml', cal: 35, carb: 2, protein: 3, fat: 2 }
+      ],
+      [
+        { name: '杂粮饭', weight: '100g', cal: 120, carb: 25, protein: 4, fat: 1 },
+        { name: '香煎三文鱼', weight: '120g', cal: 200, carb: 0, protein: 24, fat: 12 },
+        { name: '醋溜白菜', weight: '150g', cal: 35, carb: 5, protein: 2, fat: 1 },
+        { name: '海带豆腐汤', weight: '200ml', cal: 45, carb: 4, protein: 5, fat: 2 }
+      ]
+    ],
+    dinners: [
+      [
+        { name: '紫薯', weight: '150g', cal: 128, carb: 30, protein: 2, fat: 0 },
+        { name: '清蒸鲈鱼', weight: '150g', cal: 135, carb: 0, protein: 27, fat: 3 },
+        { name: '蒜蓉菠菜', weight: '150g', cal: 35, carb: 4, protein: 3, fat: 1 },
+        { name: '豆腐汤', weight: '200ml', cal: 50, carb: 2, protein: 5, fat: 2 }
+      ],
+      [
+        { name: '玉米棒', weight: '1根', cal: 110, carb: 24, protein: 4, fat: 1 },
+        { name: '香菇滑鸡', weight: '150g', cal: 140, carb: 4, protein: 24, fat: 4 },
+        { name: '白灼芥兰', weight: '150g', cal: 30, carb: 3, protein: 3, fat: 1 },
+        { name: '番茄蛋汤', weight: '200ml', cal: 45, carb: 4, protein: 3, fat: 2 }
+      ],
+      [
+        { name: '南瓜粥', weight: '200ml', cal: 80, carb: 18, protein: 2, fat: 0 },
+        { name: '清蒸鳕鱼', weight: '130g', cal: 115, carb: 0, protein: 25, fat: 1 },
+        { name: '蒜蓉空心菜', weight: '150g', cal: 28, carb: 3, protein: 3, fat: 1 },
+        { name: '丝瓜鸡蛋汤', weight: '200ml', cal: 50, carb: 3, protein: 4, fat: 3 }
+      ],
+      [
+        { name: '红薯', weight: '150g', cal: 130, carb: 30, protein: 2, fat: 0 },
+        { name: '白斩鸡', weight: '120g', cal: 130, carb: 0, protein: 24, fat: 4 },
+        { name: '凉拌木耳', weight: '100g', cal: 35, carb: 6, protein: 1, fat: 1 },
+        { name: '菌菇汤', weight: '200ml', cal: 25, carb: 3, protein: 2, fat: 1 }
+      ]
+    ]
+  },
+  maintain: {
+    breakfasts: [
+      [
+        { name: '杂粮粥', weight: '250ml', cal: 130, carb: 26, protein: 4, fat: 1 },
+        { name: '煎鸡蛋', weight: '1个', cal: 90, carb: 0, protein: 7, fat: 7 },
+        { name: '全麦馒头', weight: '80g', cal: 180, carb: 36, protein: 6, fat: 1 },
+        { name: '牛奶', weight: '250ml', cal: 150, carb: 12, protein: 8, fat: 8 }
+      ],
+      [
+        { name: '皮蛋瘦肉粥', weight: '250ml', cal: 160, carb: 24, protein: 8, fat: 4 },
+        { name: '葱油饼', weight: '80g', cal: 210, carb: 28, protein: 5, fat: 9 },
+        { name: '豆浆', weight: '300ml', cal: 90, carb: 6, protein: 9, fat: 4 },
+        { name: '苹果', weight: '1个', cal: 80, carb: 20, protein: 0, fat: 0 }
+      ],
+      [
+        { name: '鲜肉包子', weight: '2个', cal: 280, carb: 36, protein: 12, fat: 10 },
+        { name: '小米粥', weight: '200ml', cal: 90, carb: 18, protein: 3, fat: 1 },
+        { name: '水煮蛋', weight: '1个', cal: 72, carb: 0, protein: 6, fat: 5 },
+        { name: '橙子', weight: '1个', cal: 60, carb: 14, protein: 1, fat: 0 }
+      ],
+      [
+        { name: '肉松面包', weight: '80g', cal: 230, carb: 30, protein: 10, fat: 8 },
+        { name: '酸奶', weight: '200g', cal: 130, carb: 18, protein: 6, fat: 4 },
+        { name: '荷包蛋', weight: '1个', cal: 90, carb: 0, protein: 7, fat: 7 },
+        { name: '葡萄', weight: '100g', cal: 44, carb: 11, protein: 0, fat: 0 }
+      ]
+    ],
+    lunches: [
+      [
+        { name: '米饭', weight: '150g', cal: 174, carb: 38, protein: 4, fat: 0 },
+        { name: '红烧牛肉', weight: '120g', cal: 180, carb: 4, protein: 24, fat: 8 },
+        { name: '番茄炒蛋', weight: '150g', cal: 120, carb: 6, protein: 8, fat: 8 },
+        { name: '清炒时蔬', weight: '150g', cal: 50, carb: 6, protein: 2, fat: 2 }
+      ],
+      [
+        { name: '米饭', weight: '150g', cal: 174, carb: 38, protein: 4, fat: 0 },
+        { name: '糖醋里脊', weight: '150g', cal: 220, carb: 14, protein: 18, fat: 10 },
+        { name: '麻婆豆腐', weight: '150g', cal: 130, carb: 6, protein: 10, fat: 8 },
+        { name: '清炒西兰花', weight: '120g', cal: 40, carb: 5, protein: 3, fat: 2 }
+      ],
+      [
+        { name: '炒河粉', weight: '200g', cal: 260, carb: 40, protein: 8, fat: 8 },
+        { name: '卤鸡腿', weight: '1个', cal: 180, carb: 2, protein: 22, fat: 10 },
+        { name: '凉拌豆腐丝', weight: '100g', cal: 80, carb: 4, protein: 8, fat: 4 },
+        { name: '玉米排骨汤', weight: '200ml', cal: 80, carb: 8, protein: 6, fat: 3 }
+      ],
+      [
+        { name: '蛋炒饭', weight: '200g', cal: 280, carb: 40, protein: 10, fat: 9 },
+        { name: '回锅肉', weight: '150g', cal: 250, carb: 6, protein: 16, fat: 18 },
+        { name: '清炒荷兰豆', weight: '120g', cal: 40, carb: 6, protein: 3, fat: 1 },
+        { name: '酸辣汤', weight: '200ml', cal: 50, carb: 5, protein: 3, fat: 2 }
+      ]
+    ],
+    dinners: [
+      [
+        { name: '杂粮饭', weight: '130g', cal: 155, carb: 32, protein: 5, fat: 1 },
+        { name: '宫保鸡丁', weight: '150g', cal: 200, carb: 10, protein: 20, fat: 9 },
+        { name: '蚝油生菜', weight: '120g', cal: 30, carb: 4, protein: 2, fat: 1 },
+        { name: '紫菜蛋花汤', weight: '200ml', cal: 35, carb: 2, protein: 3, fat: 2 }
+      ],
+      [
+        { name: '米饭', weight: '130g', cal: 150, carb: 33, protein: 3, fat: 0 },
+        { name: '清蒸鲈鱼', weight: '180g', cal: 162, carb: 0, protein: 33, fat: 3 },
+        { name: '蒜蓉油麦菜', weight: '150g', cal: 30, carb: 3, protein: 2, fat: 1 },
+        { name: '西红柿鸡蛋汤', weight: '200ml', cal: 45, carb: 4, protein: 3, fat: 2 }
+      ],
+      [
+        { name: '馒头', weight: '80g', cal: 180, carb: 36, protein: 6, fat: 1 },
+        { name: '土豆烧排骨', weight: '180g', cal: 250, carb: 16, protein: 18, fat: 14 },
+        { name: '拍黄瓜', weight: '120g', cal: 20, carb: 3, protein: 1, fat: 0 },
+        { name: '菠菜豆腐汤', weight: '200ml', cal: 40, carb: 3, protein: 4, fat: 2 }
+      ],
+      [
+        { name: '红豆薏米饭', weight: '130g', cal: 150, carb: 30, protein: 5, fat: 1 },
+        { name: '黑椒牛柳', weight: '150g', cal: 210, carb: 6, protein: 24, fat: 10 },
+        { name: '蒜蓉娃娃菜', weight: '150g', cal: 30, carb: 4, protein: 2, fat: 1 },
+        { name: '山药排骨汤', weight: '200ml', cal: 70, carb: 8, protein: 5, fat: 2 }
+      ]
+    ]
+  },
+  gain: {
+    breakfasts: [
+      [
+        { name: '燕麦牛奶', weight: '300ml', cal: 250, carb: 35, protein: 10, fat: 8 },
+        { name: '煎牛排', weight: '100g', cal: 250, carb: 0, protein: 26, fat: 16 },
+        { name: '全麦面包', weight: '80g', cal: 190, carb: 36, protein: 8, fat: 3 },
+        { name: '香蕉', weight: '1根', cal: 100, carb: 25, protein: 1, fat: 0 }
+      ],
+      [
+        { name: '芝士三明治', weight: '1个', cal: 320, carb: 30, protein: 16, fat: 16 },
+        { name: '全脂牛奶', weight: '300ml', cal: 195, carb: 15, protein: 10, fat: 10 },
+        { name: '水煮蛋', weight: '2个', cal: 144, carb: 0, protein: 12, fat: 10 },
+        { name: '牛油果', weight: '半个', cal: 120, carb: 6, protein: 2, fat: 11 }
+      ],
+      [
+        { name: '肉酱意面', weight: '150g', cal: 320, carb: 42, protein: 14, fat: 10 },
+        { name: '煎鸡蛋', weight: '2个', cal: 180, carb: 0, protein: 14, fat: 14 },
+        { name: '牛奶', weight: '250ml', cal: 150, carb: 12, protein: 8, fat: 8 },
+        { name: '芒果', weight: '100g', cal: 60, carb: 15, protein: 1, fat: 0 }
+      ],
+      [
+        { name: '培根煎蛋汉堡', weight: '1个', cal: 380, carb: 32, protein: 18, fat: 20 },
+        { name: '蛋白奶昔', weight: '300ml', cal: 200, carb: 20, protein: 20, fat: 4 },
+        { name: '混合坚果', weight: '30g', cal: 180, carb: 6, protein: 5, fat: 16 },
+        { name: '火龙果', weight: '150g', cal: 75, carb: 18, protein: 1, fat: 0 }
+      ]
+    ],
+    lunches: [
+      [
+        { name: '米饭', weight: '200g', cal: 232, carb: 50, protein: 5, fat: 1 },
+        { name: '糖醋排骨', weight: '180g', cal: 350, carb: 18, protein: 22, fat: 22 },
+        { name: '鸡蛋羹', weight: '150g', cal: 110, carb: 2, protein: 9, fat: 8 },
+        { name: '凉拌木耳', weight: '100g', cal: 35, carb: 6, protein: 1, fat: 1 }
+      ],
+      [
+        { name: '炒饭', weight: '250g', cal: 350, carb: 50, protein: 12, fat: 12 },
+        { name: '红烧狮子头', weight: '180g', cal: 320, carb: 10, protein: 22, fat: 22 },
+        { name: '蒜蓉西兰花', weight: '150g', cal: 55, carb: 6, protein: 4, fat: 2 },
+        { name: '玉米浓汤', weight: '200ml', cal: 90, carb: 12, protein: 3, fat: 4 }
+      ],
+      [
+        { name: '牛肉面', weight: '400g', cal: 420, carb: 52, protein: 24, fat: 14 },
+        { name: '卤蛋', weight: '1个', cal: 80, carb: 1, protein: 7, fat: 5 },
+        { name: '凉拌海带丝', weight: '100g', cal: 30, carb: 5, protein: 2, fat: 1 },
+        { name: '烤鸡翅', weight: '2个', cal: 180, carb: 2, protein: 16, fat: 12 }
+      ],
+      [
+        { name: '咖喱鸡饭', weight: '350g', cal: 400, carb: 50, protein: 20, fat: 14 },
+        { name: '水煮牛肉', weight: '150g', cal: 220, carb: 4, protein: 26, fat: 12 },
+        { name: '蚝油生菜', weight: '120g', cal: 30, carb: 4, protein: 2, fat: 1 },
+        { name: '南瓜饼', weight: '2个', cal: 160, carb: 28, protein: 4, fat: 4 }
+      ]
+    ],
+    dinners: [
+      [
+        { name: '意面', weight: '150g', cal: 220, carb: 42, protein: 8, fat: 2 },
+        { name: '三文鱼排', weight: '150g', cal: 310, carb: 0, protein: 30, fat: 20 },
+        { name: '蒜蓉西兰花', weight: '150g', cal: 55, carb: 6, protein: 4, fat: 2 },
+        { name: '坚果酸奶', weight: '200g', cal: 180, carb: 18, protein: 8, fat: 8 }
+      ],
+      [
+        { name: '米饭', weight: '200g', cal: 232, carb: 50, protein: 5, fat: 1 },
+        { name: '黑椒牛排', weight: '200g', cal: 380, carb: 2, protein: 40, fat: 24 },
+        { name: '奶油蘑菇汤', weight: '200ml', cal: 120, carb: 8, protein: 4, fat: 9 },
+        { name: '沙拉', weight: '150g', cal: 60, carb: 8, protein: 2, fat: 2 }
+      ],
+      [
+        { name: '披萨', weight: '2片', cal: 380, carb: 44, protein: 16, fat: 16 },
+        { name: '烤鸡胸', weight: '150g', cal: 180, carb: 0, protein: 34, fat: 4 },
+        { name: '凯撒沙拉', weight: '150g', cal: 100, carb: 8, protein: 4, fat: 6 },
+        { name: '蛋白冰淇淋', weight: '100g', cal: 120, carb: 14, protein: 8, fat: 3 }
+      ],
+      [
+        { name: '土豆泥', weight: '200g', cal: 180, carb: 30, protein: 4, fat: 5 },
+        { name: '烤羊排', weight: '150g', cal: 320, carb: 0, protein: 28, fat: 22 },
+        { name: '芦笋沙拉', weight: '120g', cal: 35, carb: 4, protein: 3, fat: 1 },
+        { name: '香蕉奶昔', weight: '250ml', cal: 180, carb: 28, protein: 6, fat: 5 }
+      ]
+    ]
+  }
+};
+
+/* Pick random items from array */
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function generateRecipe() {
+  if (!state.goal) {
+    toast('请先在"营养目标"中选择运动目标', true);
+    return;
+  }
+
+  const db = recipeDB[state.goal];
+  const goalLabel = { lose: '减脂', maintain: '维持', gain: '增肌' }[state.goal];
+  const mealLabels = { breakfast: [' 早餐', 'breakfast'], lunch: [' 午餐', 'lunch'], dinner: [' 晚餐', 'dinner'] };
+  const mealKeys = { breakfast: 'breakfasts', lunch: 'lunches', dinner: 'dinners' };
+
+  let html = `<div class="card"><div class="card-title"><span class="icon"> </span>${goalLabel}食谱推荐</div></div>`;
+
+  for (const [meal, [emoji, cls]] of Object.entries(mealLabels)) {
+    const items = pick(db[mealKeys[meal]]);
+    let totalCal = 0, totalCarb = 0, totalProtein = 0, totalFat = 0;
+
+    let itemsHtml = items.map(item => {
+      totalCal += item.cal; totalCarb += item.carb;
+      totalProtein += item.protein; totalFat += item.fat;
+      return `<div class="meal-item">
+        <div><span class="food-name">${item.name}</span><span class="food-weight">${item.weight}</span></div>
+        <div class="food-macro">${item.cal}kcal · 碳${item.carb}g · 蛋${item.protein}g · 脂${item.fat}g</div>
+      </div>`;
+    }).join('');
+
+    html += `<div class="meal-card">
+      <div class="meal-header ${cls}">${emoji}</div>
+      <div class="meal-items">${itemsHtml}</div>
+      <div class="meal-total">合计：${totalCal}kcal · 碳水${totalCarb}g · 蛋白质${totalProtein}g · 脂肪${totalFat}g</div>
+    </div>`;
+  }
+
+  $('recipeContent').innerHTML = html;
+  toast('食谱已生成！');
+}
+
+/* ========== History ========== */
+function getHistory() {
+  try { return JSON.parse(localStorage.getItem('bmi_history') || '[]'); }
+  catch { return []; }
+}
+
+function saveHistory() {
+  const record = {
+    date: new Date().toLocaleString('zh-CN'),
+    nickname: $('nickname').value.trim(),
+    weight: state.weight,
+    height: state.height,
+    age: state.age,
+    gender: state.gender,
+    bmi: state.bmi,
+    bmiLevel: state.bmiLevel,
+    bmr: state.bmr,
+    goal: state.goal,
+    weightUnit: state.weightUnit,
+    heightUnit: state.heightUnit
+  };
+  let history = getHistory();
+  history.unshift(record);
+  if (history.length > 3) history = history.slice(0, 3);
+  localStorage.setItem('bmi_history', JSON.stringify(history));
+}
+
+function renderHistory() {
+  const history = getHistory();
+  if (history.length === 0) {
+    $('historyList').innerHTML = '<div class="history-empty">暂无历史记录</div>';
+    return;
+  }
+  $('historyList').innerHTML = history.map((h, i) => `
+    <div class="history-item">
+      <div>
+        <div class="h-date">${h.nickname ? h.nickname + ' · ' : ''}${h.date}</div>
+        <div class="h-data">
+          <span>BMI ${h.bmi}</span>
+          <span>${h.bmiLevel}</span>
+          <span>${h.bmr} kcal</span>
+        </div>
+      </div>
+      <div class="h-actions">
+        <button class="h-load" onclick="loadHistory(${i})">加载</button>
+        <button class="h-del" onclick="deleteHistory(${i})">删除</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function loadHistory(idx) {
+  const h = getHistory()[idx];
+  if (!h) return;
+  // Restore unit toggles
+  document.querySelectorAll('#weightUnit .unit-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`#weightUnit .unit-btn[data-unit="${h.weightUnit}"]`).classList.add('active');
+  state.weightUnit = h.weightUnit;
+  document.querySelectorAll('#heightUnit .unit-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`#heightUnit .unit-btn[data-unit="${h.heightUnit}"]`).classList.add('active');
+  state.heightUnit = h.heightUnit;
+  $('heightCmWrap').style.display = h.heightUnit === 'cm' ? '' : 'none';
+  $('heightFtWrap').style.display = h.heightUnit === 'ft' ? '' : 'none';
+  // Restore values
+  $('nickname').value = h.nickname || '';
+  $('weight').value = h.weightUnit === 'jin' ? round(h.weight * 2) : h.weight;
+  if (h.heightUnit === 'cm') {
+    $('heightCm').value = h.height;
+  } else {
+    const totalIn = h.height / 2.54;
+    $('heightFt').value = Math.floor(totalIn / 12);
+    $('heightIn').value = round(totalIn % 12);
+  }
+  $('age').value = h.age;
+  state.gender = h.gender;
+  document.querySelectorAll('.gender-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`.gender-btn[data-gender="${h.gender}"]`).classList.add('active');
+
+  // Auto-calculate
+  calculate();
+  // Switch to calc tab
+  document.querySelector('.tab-btn[data-tab="calc"]').click();
+  toast('历史数据已加载');
+}
+
+function deleteHistory(idx) {
+  let history = getHistory();
+  history.splice(idx, 1);
+  localStorage.setItem('bmi_history', JSON.stringify(history));
+  renderHistory();
+  toast('已删除该条记录');
+}
+
+function clearHistory() {
+  localStorage.removeItem('bmi_history');
+  renderHistory();
+  toast('历史记录已清空');
+}
+
+/* ========== Reset ========== */
+function resetAll() {
+  $('nickname').value = '';
+  $('weight').value = '';
+  $('heightCm').value = '';
+  $('heightFt').value = '';
+  $('heightIn').value = '';
+  $('age').value = '';
+  state.gender = 'male';
+  state.goal = null;
+  state.bmr = null;
+  state.bmi = null;
+  document.querySelectorAll('.gender-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector('.gender-btn[data-gender="male"]').classList.add('active');
+  document.querySelectorAll('.goal-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.error').forEach(el => el.classList.remove('error'));
+  $('resultBasic').style.display = 'none';
+  $('resultNutrition').style.display = 'none';
+  $('recipeContent').innerHTML = '';
+  document.querySelector('.tab-btn[data-tab="calc"]').click();
+  toast('已重置所有数据');
+}
+
+/* ========== Init ========== */
+renderHistory();
+</script>
+</body>
+</html>
